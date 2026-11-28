@@ -40,6 +40,7 @@ Bullet-Journal-Python/
 │                                 #   tests + couverture > 90 %
 ├── setup.cfg                     # configuration de flake8 et pytest
 ├── Dockerfile                    # image Docker de l'application
+├── .dockerignore                 # fichiers exclus du contexte de build Docker
 ├── requirements.txt              # dépendances (tests, lint, couverture, docs)
 └── .gitignore                    # caches, logs, documentation générée, docx hors dépôt
 ```
@@ -83,33 +84,91 @@ except BujoError as exc:
 
 ### Avec Docker (recommandé)
 
-Le projet s'utilise avec Docker (l'image `python:3.12-slim` fournit Python
-et les dépendances de `requirements.txt`) :
+Assurez-vous que **Docker Desktop** (ou le démon Docker) est démarré. L'image
+`python:3.12-slim` fournit Python et les dépendances de `requirements.txt` :
 
 ```bash
 docker build -t bujo .
 docker run --rm -it bujo
 ```
 
+*(Optionnel : pour conserver `journal.json` et les fichiers de logs sur votre
+machine après avoir quitté le conteneur, montez le répertoire courant :)*
+
+```bash
+# Linux / macOS :
+docker run --rm -it -v "$PWD":/app bujo
+
+# Windows (PowerShell) :
+docker run --rm -it -v "${PWD}:/app" bujo
+```
+
 ### En local avec Python (`venv`)
 
 La bibliothèque n'utilise que la bibliothèque standard de Python : elle peut
-être lancée directement depuis la racine du dépôt.
+être lancée directement depuis la racine du dépôt sans Docker.
 
-```bash
-# Création et activation de l'environnement virtuel
-python -m venv .venv
-# Linux / macOS :
-source .venv/bin/activate
-# Windows (PowerShell) :
-.venv\Scripts\Activate.ps1
+1. **Créer l'environnement virtuel (une seule fois)** *(ne pas relancer cette
+   commande une fois le `venv` activé)* :
 
-# Installation des outils (tests, lint, couverture, documentation)
-pip install -r requirements.txt
+   ```bash
+   # Windows :
+   python -m venv .venv
+   # Linux / macOS :
+   python3 -m venv .venv
+   ```
 
-# Lancement du menu interactif
-python -m bujo
-```
+2. **Activer l'environnement virtuel** :
+
+   ```bash
+   # Linux / macOS :
+   source .venv/bin/activate
+   # Windows (PowerShell) :
+   .\.venv\Scripts\Activate.ps1
+   # Windows (Invite de commandes cmd) :
+   .venv\Scripts\activate.bat
+   ```
+
+   *(Si PowerShell bloque l'exécution du script, autorisez-la pour la session
+   courante avant de réactiver :)*
+
+   ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+   .\.venv\Scripts\Activate.ps1
+   ```
+
+3. **Installer les dépendances (une seule fois) et lancer le programme** :
+
+   ```bash
+   pip install -r requirements.txt
+   python -m bujo
+   ```
+
+   *(Pour quitter l'environnement virtuel une fois terminé, tapez `deactivate`.)*
+
+### Dépannage Windows (retour d'expérience)
+
+Retours d'expérience rencontrés lors de la mise en place sous Windows,
+ajoutés au cas où cela pourrait aider :
+
+- **`docker` non reconnu dans PowerShell** alors que Docker Desktop est
+  bien installé :
+
+  ```powershell
+  $env:Path += ";C:\Program Files\Docker\Docker\resources\bin"
+  ```
+
+- **Erreur `Virtual Machine Platform is not enabled`** au premier lancement de
+  Docker Desktop : ouvrez PowerShell en tant qu'administrateur, exécutez la
+  commande suivante, puis **redémarrez complètement Windows** avant de
+  relancer Docker Desktop :
+
+  ```powershell
+  Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+  ```
+
+- **Passer de `venv` à Docker** : quittez d'abord l'environnement virtuel
+  avec `deactivate` avant de lancer `docker run --rm -it bujo`.
 
 Le menu permet d'ajouter une tâche, un événement ou une note (avec un
 signifiant facultatif `*` ou `!`), de marquer une tâche comme terminée,
