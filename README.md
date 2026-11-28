@@ -9,7 +9,7 @@ Journal (BuJo), créée par Ryder Carroll.
 ## Architecture du projet
 
 ```
-Bullet-Journal-PY/
+Bullet-Journal-Python/
 ├── bujo/                         # package principal de la bibliothèque
 │   ├── __init__.py               # API publique : exports, __version__, recettes d'usage
 │   ├── __main__.py               # point d'entrée : python -m bujo
@@ -81,12 +81,34 @@ except BujoError as exc:
 
 ## Installation et utilisation
 
+### Avec Docker (recommandé)
+
 Le projet s'utilise avec Docker (l'image `python:3.12-slim` fournit Python
 et les dépendances de `requirements.txt`) :
 
 ```bash
 docker build -t bujo .
 docker run --rm -it bujo
+```
+
+### En local avec Python (`venv`)
+
+La bibliothèque n'utilise que la bibliothèque standard de Python : elle peut
+être lancée directement depuis la racine du dépôt.
+
+```bash
+# Création et activation de l'environnement virtuel
+python -m venv .venv
+# Linux / macOS :
+source .venv/bin/activate
+# Windows (PowerShell) :
+.venv\Scripts\Activate.ps1
+
+# Installation des outils (tests, lint, couverture, documentation)
+pip install -r requirements.txt
+
+# Lancement du menu interactif
+python -m bujo
 ```
 
 Le menu permet d'ajouter une tâche, un événement ou une note (avec un
@@ -147,10 +169,21 @@ courant (livrés avec le dépôt comme exemples de sortie) :
 
 ## Tests
 
+Avec Docker :
+
 ```bash
 docker run --rm bujo python -m pytest -v
 docker run --rm bujo python -m coverage run -m pytest
 docker run --rm bujo python -m coverage report --show-missing
+```
+
+En local (avec `venv` activé) :
+
+```bash
+python -m pytest -v
+python -m coverage run -m pytest
+python -m coverage report --show-missing
+flake8 bujo tests tools
 ```
 
 Les tests unitaires (`tests/test_entry.py`, `tests/test_journal.py`,
@@ -172,8 +205,12 @@ python tools/check_docstrings.py bujo
 Générer la documentation HTML avec Sphinx (autodoc de tous les modules) :
 
 ```bash
+# Avec Docker :
 docker run --rm -v "$PWD":/app bujo \
   sphinx-build -b html docs docs/_build/html
+
+# Ou en local (avec venv activé) :
+sphinx-build -b html docs docs/_build/html
 ```
 
 Puis ouvrir `docs/_build/html/index.html`.
@@ -192,43 +229,88 @@ chaque push et chaque pull request) vérifie :
 La configuration des outils (flake8, pytest) est centralisée dans
 `setup.cfg`.
 
+# Organisation de l'équipe et méthode de travail
+
+## Travail par branches individuelles
+
+Pour que chaque membre de l'équipe (**Alexandre**, **Sheryne** et **Diego**)
+puisse s'approprier le sujet, l'architecture orientée objet et les bonnes
+pratiques (tests, logs, intégration continue), chacun a développé et
+expérimenté le projet sur ses propres branches Git :
+
+- `Alexandre` : socle complet avec persistance JSON, conteneurisation Docker,
+  CI GitHub Actions avec couverture > 90 % et documentation Sphinx.
+- `Sheryne` et `Sheryne-niveau-2` : socle Niveau 1, puis expérimentation du
+  Niveau 2 avec une interface graphique **Tkinter**.
+- `Diego` et `Diego-cli` : implémentation du socle, des exceptions, des logs
+  et d'une interface en ligne de commande dédiée.
+
+## Communication et choix techniques
+
+- **Communication externe** : la coordination quotidienne, le suivi
+  d'avancement et les échanges techniques de l'équipe se sont principalement
+  déroulés sur un **groupe WhatsApp**.
+- **Choix de Docker et de la version retenue sur `main`** : **Alexandre**
+  utilisant **Docker** dans son entreprise en alternance, il a proposé de
+  conteneuriser l'application. L'équipe a validé cette approche très
+  pertinente pour la portabilité du projet et a décidé de pousser et
+  fusionner sa branche dans `main`.
+- **Environnements `venv` et expérimentation Tkinter** : **Sheryne** et
+  **Diego** ont travaillé avec l'environnement virtuel standard de Python
+  (**`venv`**) sur leurs branches respectives. **Sheryne** a notamment créé
+  deux branches afin de tester une version dotée d'une **interface visuelle
+  Tkinter** (`Sheryne-niveau-2`). Bien que cette interface fonctionne très
+  bien, **Tkinter** produit un rendu visuel daté ; l'équipe a donc choisi de
+  conserver cette version sur sa branche dédiée comme démonstration et de
+  retenir l'architecture CLI + Docker sur `main`.
+
 # État d'avancement
 
-## Statut — Niveau 1
+## Niveau 1 — ✅ Complet
 
 - ✅ Ajouter une tâche (nom + description) dans le journal du jour
 - ✅ Marquer une tâche comme terminée
 - ✅ Supprimer une entrée
 - ✅ Afficher les tâches en cours (symboles du rapid logging)
-- ✅ Cycle de vie : à faire, terminée, migrée, planifiée, abandonnée
-- ✅ Signifiants rapid logging : * priorité, ! idée (bibliothèque et menu)
-- ✅ Trois types d'entrées : tâches, événements (date/heure), notes
-- ✅ Identifiant unique par entrée, recherche par nom secondaire
-- ✅ POO : classe abstraite `Entry`, héritage, encapsulation
-- ✅ Type hinting, PEP 8, docstrings sur les modules, classes et méthodes
-- ✅ Exceptions personnalisées héritant de `BujoError` (entrée introuvable,
-  nom vide, date invalide, transition d'état interdite, signifiant inconnu,
-  erreur de persistance)
-- ✅ Logs debug + erreurs dédiés
-- ✅ Persistance JSON : sauvegarde et chargement à l'identique
-- ✅ Transitions complètes dans le menu : terminer, migrer, planifier, abandonner
-- ✅ Tests pytest (cycle de vie, cas d'erreur, persistance) et couverture
-  (99 %) imposée par la CI à chaque push
-- ✅ Documentation Sphinx
-- ✅ Pipeline CI GitHub Actions à chaque push (PEP 8, docstrings, tests)
-- ✅ Environnement reproductible (Docker + requirements.txt)
+- ✅ Trois types d'entrées : tâches (`Task`), événements (`Event` avec date
+  et heure optionnelle `at`), notes (`Note`)
+- ✅ Identifiant unique (`uuid4`) par entrée (gestion des homonymes) et
+  recherche secondaire par nom (`search_by_name`)
+- ✅ Cycle de vie strict des tâches : à faire (`•`), terminée (`×`),
+  migrée (`>`), planifiée (`<`), abandonnée (`~`) et blocage des transitions
+  interdites (`ALLOWED_TRANSITIONS`)
+- ✅ POO : classe abstraite `Entry`, héritage, encapsulation (`@property`),
+  polymorphisme
+- ✅ Type hinting, PEP 8 (`flake8`), docstrings sur les modules, classes et
+  méthodes (`tools/check_docstrings.py`)
+- ✅ Exceptions personnalisées héritant de `BujoError` (`EntryNotFoundError`,
+  `EmptyNameError`, `InvalidDateError`, `InvalidStateTransitionError`,
+  `InvalidSignifierError`, `PersistenceError`)
+- ✅ Double journalisation : `bujo_debug.log` (DEBUG+) et `bujo_error.log`
+  (ERROR+)
+- ✅ Tests unitaires `pytest` (cycle de vie, transitions interdites, cas
+  d'erreur) et pipeline CI GitHub Actions à chaque `push` / `pull_request`
 
-## Perspective d'amélioration
+## Niveau 2 — 🟡 Partiellement intégré sur `main`
 
-Toutes les fonctionnalités du niveau 1 et les exigences techniques sont
-livrées (voir le statut ci-dessus). Il reste :
+- ✅ Signifiants du rapid logging : `*` (priorité) et `!` (idée, inspiration),
+  validés par `InvalidSignifierError` et intégrés dans la bibliothèque et le
+  menu CLI
+- ✅ Affichage rapid logging avec tous les symboles (`•`, `×`, `>`, `<`,
+  `~ ~~...~~`, `○`, `–`)
+- ✅ Transitions complètes dans la bibliothèque et le menu CLI (`complete`,
+  `migrate`, `plan`, `discard`)
+- ✅ Filtrage des entrées par journée (`Journal.entries_of_day`)
 
-### Exigences techniques
-1. Étendre le workflow Git avec **branches et Pull Requests** pour le
-   travail en équipe (les commits explicites et la CI à chaque push sont
-   déjà en place)
+## Niveau 3 — 🟡 Fonctionnalités clés intégrées
 
-### Livrable :
-Dépôt **GitHub public** du projet (code source, documentation Sphinx,
-fichiers de logs, tests unitaires, pipeline CI/CD GitHub Actions), dont
-le lien est envoyé au formateur.
+- ✅ Sauvegarde et rechargement complets du journal au format **JSON**
+  (`save_journal` / `load_journal`, `PersistenceError`)
+- ✅ Couverture de tests mesurée par `coverage` et imposée `> 90 %` en CI
+  (`--fail-under=90` — 102 tests, 99 % de couverture)
+
+## Bonus (« Pour aller encore plus loin ») — ✅ Intégrés
+
+- ✅ Conteneurisation **Docker** (`Dockerfile`) + environnement `venv` /
+  `requirements.txt`
+- ✅ Documentation générée avec **Sphinx** (`docs/`)
