@@ -108,6 +108,7 @@ docker run --rm -it -v "${PWD}:/app" bujo
 La bibliothèque n'utilise que la bibliothèque standard de Python : elle peut
 être lancée directement depuis la racine du dépôt sans Docker.
 
+
 1. **Créer l'environnement virtuel (une seule fois)** *(ne pas relancer cette
    commande une fois le `venv` activé)* :
 
