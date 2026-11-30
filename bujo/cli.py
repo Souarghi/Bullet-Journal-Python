@@ -10,6 +10,14 @@ from bujo.exceptions import BujoError
 from bujo.journal import Journal, setup_logging
 from bujo.persistence import load_journal, save_journal
 
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+
+console = Console()
+
 MENU = """
 ===== Bullet Journal =====
 1. Ajouter une tâche
@@ -35,8 +43,29 @@ def clear_screen() -> None:
 
 
 def show_choice() -> None:
-    """Affiche le menu des actions possibles."""
-    print(MENU)
+    """Affiche le menu des actions possibles dans un tableau."""
+    menu = Table(show_header=False, box=None, padding=(0, 1))
+    menu.add_column("N°", style="bold cyan", justify="right")
+    menu.add_column("Action", style="white")
+
+    menu.add_row("1", "Ajouter une tâche")
+    menu.add_row("2", "Ajouter un événement")
+    menu.add_row("3", "Ajouter une note")
+    menu.add_row("4", "Marquer une tâche comme terminée")
+    menu.add_row("5", "Migrer une tâche (la reporter)")
+    menu.add_row("6", "Planifier une tâche dans le Future Log")
+    menu.add_row("7", "Abandonner une tâche")
+    menu.add_row("8", "Supprimer une entrée")
+    menu.add_row("9", "Afficher les tâches en cours")
+    menu.add_row("10", "Sauvegarder le journal")
+    menu.add_row("11", "Charger le journal")
+    menu.add_row("12", "Quitter")
+
+    console.print(
+        Panel(MENU.strip(),
+              title="[bold magenta]Bullet Journal[/bold magenta]",
+              border_style="cyan")
+    )
 
 
 def take_choice(journal: Journal) -> bool:
@@ -87,9 +116,30 @@ def take_choice(journal: Journal) -> bool:
         elif choice == "9":
             tasks = journal.open_tasks()
             if not tasks:
-                print("Aucune tâche en cours.")
-            for task in tasks:
-                print(f"[{task.id[:8]}] {task}")
+                console.print(
+                        Panel(
+                            "[green]Aucune tâche en cours.[/green]",
+                            title="Journal",
+                            border_style="green",
+                            )
+                        )
+            else:
+                table = Table(
+                        title="Tâche en cours",
+                        border_style="cyan",
+                        header_style="bold magenta",
+                        )
+                table.add_column("Identifiant", style="cyan")
+                table.add_column("État", style="yellow")
+                table.add_column("Tâche", style="white")
+
+                for task in tasks:
+                    table.add_row(
+                        Text(task.id[:8]),
+                        Text(task.state.value),
+                        Text(str(task)),
+                    )
+                console.print(table)
         elif choice == "10":
             path = _ask_path("Chemin de sauvegarde")
             save_journal(journal, path)
@@ -149,7 +199,11 @@ def main() -> None:
     logger = logging.getLogger("bujo")
     logger.info("Démarrage du Bullet Journal.")
     journal = Journal()
-    print("Bienvenue dans votre Bullet Journal !")
+    console.print(Panel(
+        "[bold cyan]Bienvenue dans votre Bullet Journal ![/bold cyan]",
+        border_style="magenta",
+        )
+    )
     running = True
     while running:
         show_choice()
